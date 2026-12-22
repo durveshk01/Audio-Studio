@@ -120,4 +120,4 @@ jobs:
             release-assets/artifacts/apk/Audio-Studio-Release.apk.sha256 \
             release-assets/artifacts/apk/Audio-Studio-Release.apk.build.json \
             release-assets/artifacts/android-tests/validation-api36.json
-          gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" --json tagName,url,isLatest,assets
+          gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" --json tagName,url,isDraft,isPrerelease,assets
