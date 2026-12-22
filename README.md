@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/durveshk01/Audio-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/durveshk01/Audio-Studio/actions/workflows/ci.yml)
 [![Web App](https://img.shields.io/badge/Web-Open%20Studio-000000?logo=vercel)](https://audio-studio-eosin.vercel.app)
-[![Release](https://img.shields.io/badge/Release-v2.1.0-blue?logo=github)](https://github.com/durveshk01/Audio-Studio/releases/tag/v2.1.0)
-[![Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/durveshk01/Audio-Studio/releases/download/v2.1.0/Audio-Studio-Release.apk)
+[![Release](https://img.shields.io/badge/Release-v2.1.1-blue?logo=github)](https://github.com/durveshk01/Audio-Studio/releases/tag/v2.1.1)
+[![Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/durveshk01/Audio-Studio/releases/download/v2.1.1/Audio-Studio-Release.apk)
 
 Audio Studio provides local audio compression, MP3/M4A tagging, cover design, analysis, trimming, playback, and a persistent music library.
 
@@ -12,10 +12,12 @@ Audio Studio provides local audio compression, MP3/M4A tagging, cover design, an
 
 ## Download
 
-- [Android APK — v2.1.0](https://github.com/durveshk01/Audio-Studio/releases/download/v2.1.0/Audio-Studio-Release.apk)
-- [APK SHA-256 checksum](https://github.com/durveshk01/Audio-Studio/releases/download/v2.1.0/Audio-Studio-Release.apk.sha256)
-- [Release notes and verification evidence](https://github.com/durveshk01/Audio-Studio/releases/tag/v2.1.0)
+- [Android APK — v2.1.1](https://github.com/durveshk01/Audio-Studio/releases/download/v2.1.1/Audio-Studio-Release.apk)
+- [APK SHA-256 checksum](https://github.com/durveshk01/Audio-Studio/releases/download/v2.1.1/Audio-Studio-Release.apk.sha256)
+- [Release notes and verification evidence](https://github.com/durveshk01/Audio-Studio/releases/tag/v2.1.1)
 - [Open the web studio](https://audio-studio-eosin.vercel.app)
+
+> **Upgrade note:** `v2.1.1` is signed with a new CI release key (different from `v2.0.0`/`v2.1.0`). Uninstall earlier versions before installing `v2.1.1`.
 
 Android requires **Android 7.0 / API 24+** and **Android System WebView 99+**. Codec availability and hardware acceleration depend on the device; Settings reports the selected engine and available output formats. Keep WebView updated before using the app offline.
 
