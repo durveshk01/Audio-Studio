@@ -9,6 +9,7 @@ const server = coordinator.app.listen(config.port, "0.0.0.0", () => {
 function shutdown() {
   coordinator.close();
   server.close(() => process.exit(0));
+  server.closeIdleConnections?.();
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 

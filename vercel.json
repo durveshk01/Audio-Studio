@@ -1,12 +1,14 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build:client",
   "outputDirectory": "dist/client",
-  "cleanUrls": true,
   "rewrites": [
-    {
-      "source": "/(home|compressor|metatune|tools|library|settings)",
-      "destination": "/index.html"
-    }
+    { "source": "/home", "destination": "/index.html" },
+    { "source": "/compressor", "destination": "/index.html" },
+    { "source": "/metatune", "destination": "/index.html" },
+    { "source": "/tools", "destination": "/index.html" },
+    { "source": "/library", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
