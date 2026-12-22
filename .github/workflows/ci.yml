@@ -93,7 +93,9 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v5
@@ -122,10 +124,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Exercise Packaged UI and Native Audio on Android 15
+      - name: Exercise Packaged UI and Native Audio on Android 16
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -137,7 +139,7 @@ jobs:
 
       - name: Archive CI Release and Runtime Verification
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: audio-studio-android-ci-release
           path: |

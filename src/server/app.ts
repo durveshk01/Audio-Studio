@@ -30,7 +30,11 @@ const jobOwners = new Map<string, string>();
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const metaTuneDir = path.join(projectRoot, "metatune");
 const localPython = path.join(projectRoot, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
-const pythonCommand = process.env.METATUNE_PYTHON || (fs.existsSync(localPython) ? localPython : process.platform === "win32" ? "python" : "python3");
+const pythonCommand = process.env.METATUNE_PYTHON
+  ? (path.isAbsolute(process.env.METATUNE_PYTHON) || (!process.env.METATUNE_PYTHON.includes(path.sep) && !process.env.METATUNE_PYTHON.includes("/"))
+    ? process.env.METATUNE_PYTHON
+    : path.resolve(projectRoot, process.env.METATUNE_PYTHON))
+  : (fs.existsSync(localPython) ? localPython : process.platform === "win32" ? "python" : "python3");
 let metaTuneProcess: ChildProcess | undefined;
 let isMetaTuneRunning = false;
 

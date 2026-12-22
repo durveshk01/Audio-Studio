@@ -41,7 +41,7 @@ export const App: React.FC = () => {
       .catch((error: unknown) => toast.warning(`Preferences could not be loaded: ${errorMessage(error)}`));
     const changed = (event: Event) => applySettings((event as CustomEvent<UserSettings>).detail);
     const syncRoute = () => {
-      const target = window.location.hash.replace(/^#\/?/, "") || window.location.pathname.replace(/^\//, "");
+      const target = window.location.hash.replace(/^#\/?|\/+$/g, "") || window.location.pathname.replace(/^\/+|\/+$/g, "");
       const tab = routeTabs.includes(target as NavTab) ? target as NavTab : "home";
       setActiveTab(tab);
       if (retainedTabs.includes(tab)) setVisited((tabs) => tabs.includes(tab) ? tabs : [...tabs, tab]);
