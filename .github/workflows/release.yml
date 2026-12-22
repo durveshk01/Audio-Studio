@@ -1,0 +1,123 @@
+name: Publish GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag (for example v2.1.1)
+        required: true
+        type: string
+      run_id:
+        description: Successful Audio Studio CI/CD Pipeline run ID
+        required: true
+        type: string
+      latest:
+        description: Mark release as Latest
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-release:
+    name: Publish Verified Android Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify CI Run and Download Signed APK Artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid run_id: $RUN_ID" >&2
+            exit 1
+          fi
+          if [[ ! "$TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid tag_name: $TAG_NAME" >&2
+            exit 1
+          fi
+          RUN_JSON="$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json conclusion,headSha,url,workflowName)"
+          CONCLUSION="$(jq -r '.conclusion' <<<"$RUN_JSON")"
+          HEAD_SHA="$(jq -r '.headSha' <<<"$RUN_JSON")"
+          RUN_URL="$(jq -r '.url' <<<"$RUN_JSON")"
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "CI run $RUN_ID did not succeed (conclusion=$CONCLUSION)." >&2
+            exit 1
+          fi
+          rm -rf release-assets
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n audio-studio-android-ci-release -D release-assets
+          (cd release-assets/artifacts/apk && sha256sum -c Audio-Studio-Release.apk.sha256)
+          EXPECTED_VER="${TAG_NAME#v}"
+          ACTUAL_VER="$(jq -r '.version' release-assets/artifacts/apk/Audio-Studio-Release.apk.build.json)"
+          APK_SHA="$(jq -r '.sha256' release-assets/artifacts/apk/Audio-Studio-Release.apk.build.json)"
+          APK_SIZE="$(jq -r '.sizeBytes' release-assets/artifacts/apk/Audio-Studio-Release.apk.build.json)"
+          VAL_SHA="$(jq -r '.sha256' release-assets/artifacts/android-tests/validation-api36.json)"
+          VAL_TESTS="$(jq -r '.testsPassed' release-assets/artifacts/android-tests/validation-api36.json)"
+          CERT_SHA="$(jq -r '.certificate' release-assets/artifacts/apk/Audio-Studio-Release.apk.build.json | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr -d '\r')"
+          if [ "$ACTUAL_VER" != "$EXPECTED_VER" ]; then
+            echo "Version mismatch: build.json has $ACTUAL_VER, expected $EXPECTED_VER." >&2
+            exit 1
+          fi
+          if [ "$APK_SHA" != "$VAL_SHA" ]; then
+            echo "Checksum mismatch between build.json ($APK_SHA) and validation-api36.json ($VAL_SHA)." >&2
+            exit 1
+          fi
+          {
+            echo "HEAD_SHA=$HEAD_SHA"
+            echo "RUN_URL=$RUN_URL"
+            echo "APK_SHA=$APK_SHA"
+            echo "APK_SIZE=$APK_SIZE"
+            echo "VAL_TESTS=$VAL_TESTS"
+            echo "CERT_SHA=$CERT_SHA"
+          } >> "$GITHUB_ENV"
+
+      - name: Create and Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+          RUN_ID: ${{ inputs.run_id }}
+          IS_LATEST: ${{ inputs.latest }}
+        run: |
+          set -euo pipefail
+          NOTES_FILE="$(mktemp)"
+          cat > "$NOTES_FILE" <<EOF
+          ## Audio Studio $TAG_NAME
+
+          Full Gradle-built, offline, non-debuggable Android release APK and production web deployment built from \`$HEAD_SHA\`.
+
+          > **Upgrade & Signing Note:** This APK is signed with a newly generated CI release key (certificate SHA-256: \`$CERT_SHA\`), which differs from the key used for earlier releases. **Uninstall earlier versions signed with a different key before installing \`$TAG_NAME\`.**
+
+          ### Assets & Checksums
+          - **APK:** \`Audio-Studio-Release.apk\` (\`$APK_SIZE\` bytes)
+          - **SHA-256:** \`$APK_SHA\`
+          - **Signing:** APK Signature Scheme v2 & v3, RSA-3072, non-debuggable, no \`INTERNET\` permission, 16 KB aligned
+          - **Sidecars:** \`Audio-Studio-Release.apk.sha256\`, \`Audio-Studio-Release.apk.build.json\`, \`validation-api36.json\`
+
+          ### Verification
+          - **GitHub Actions CI ([\`$RUN_ID\`]($RUN_URL)):**
+            - \`Build & Test Web Client\`: passed (Vitest, TypeScript, ESLint, ID3/ZIP, real FFmpeg, client & server builds, Playwright desktop & mobile)
+            - \`Test MetaTune Microservice\`: passed (Python unittest)
+            - \`Verify Android Release on Emulator\`: passed (full Gradle build, unit tests, release lint, APK signing/alignment checks, and **$VAL_TESTS/$VAL_TESTS instrumentation tests on Android 16 / API 36**)
+          - **Web App:** Live on [audio-studio-eosin.vercel.app](https://audio-studio-eosin.vercel.app)
+          - **Known limitation:** Android 15 (API 35) MediaCodec AAC trim-duration behavior remains unverified; validation targets Android 16 (API 36).
+          EOF
+          LATEST_FLAG="--latest=false"
+          if [ "$IS_LATEST" = "true" ]; then
+            LATEST_FLAG="--latest"
+          fi
+          gh release create "$TAG_NAME" \
+            -R "$GITHUB_REPOSITORY" \
+            --target "$HEAD_SHA" \
+            "$LATEST_FLAG" \
+            --title "Audio Studio $TAG_NAME" \
+            --notes-file "$NOTES_FILE" \
+            release-assets/artifacts/apk/Audio-Studio-Release.apk \
+            release-assets/artifacts/apk/Audio-Studio-Release.apk.sha256 \
+            release-assets/artifacts/apk/Audio-Studio-Release.apk.build.json \
+            release-assets/artifacts/android-tests/validation-api36.json
+          gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" --json tagName,url,isLatest,assets
